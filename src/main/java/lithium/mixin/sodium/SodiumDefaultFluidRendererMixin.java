@@ -28,7 +28,9 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Group;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -78,12 +80,25 @@ public abstract class SodiumDefaultFluidRendererMixin {
         cir.setReturnValue(!otherState.getFluidState().getType().isSame(fluid.getType()));
     }
 
+    @Dynamic("Backported Sodium 0.9.2 support")
+    @Group(name = "isFluidSideExposed", min = 1)
+    @Inject(method = "isFluidSideExposed(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;F)Z", at = @At("RETURN"), cancellable = true)
+    private void onIsFluidSideExposed(BlockState ownBlockState, BlockState neighborBlockState, Direction facing, float height, CallbackInfoReturnable<Boolean> cir) {
+        applyXrayFluidSide(ownBlockState, neighborBlockState, facing, cir);
+    }
+
+    @Group(name = "isFluidSideExposed", min = 1)
     @Inject(method = "isFluidSideExposed(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;F)Z", at = @At("RETURN"), cancellable = true)
     private void onIsFluidSideExposed(BlockAndTintGetter level, BlockState ownBlockState, BlockPos neighborPos, Direction facing, float height, CallbackInfoReturnable<Boolean> cir) {
-        boolean original = cir.getReturnValue();
-        if (original || !forceXrayFluidSides || facing.getAxis().isVertical()) return;
+        if (cir.getReturnValue() || !forceXrayFluidSides || facing.getAxis().isVertical()) return;
 
-        BlockState neighborBlockState = level.getBlockState(neighborPos);
+        applyXrayFluidSide(ownBlockState, level.getBlockState(neighborPos), facing, cir);
+    }
+
+    @Unique
+    private void applyXrayFluidSide(BlockState ownBlockState, BlockState neighborBlockState, Direction facing, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValue() || !forceXrayFluidSides || facing.getAxis().isVertical()) return;
+
         if (!xray.isBlocked(neighborBlockState.getBlock(), null)) {
             cir.setReturnValue(false);
             return;
