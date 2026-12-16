@@ -57,7 +57,7 @@ To change the spoof target from Lithium, update these files:
 2. Run the build.
 
 ```bash
-git clone https://github.com/harmfulladvocado/Hidden-meteor
+git clone https://github.com/HarmfulAvocado/Hidden-meteor
 cd hidden-meteor
 ./gradlew build
 ```
